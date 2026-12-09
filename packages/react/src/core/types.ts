@@ -148,7 +148,7 @@ export interface ActionField {
 export interface ModalVisitOptions {
   navigate?: boolean
   config?: Record<string, unknown>
-  method?: string
+  method?: "get" | "post" | "put" | "patch" | "delete"
   data?: Record<string, unknown>
   [key: string]: unknown
 }
