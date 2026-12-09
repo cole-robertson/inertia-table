@@ -1,0 +1,57 @@
+{
+  "cases": [
+    {
+      "name": "default table single sort and search",
+      "tableName": "default",
+      "query": "search=ada&sort=-created_at&page=2&perPage=30",
+      "expected": {
+        "search": "ada",
+        "sort": [{ "attribute": "created_at", "direction": "desc" }],
+        "filters": [],
+        "columns": [],
+        "page": 2,
+        "perPage": 30,
+        "cursor": null,
+        "viewId": null
+      }
+    },
+    {
+      "name": "default table multi-sort and filters",
+      "tableName": "default",
+      "query": "sort=status,-login_count&filters[status][clause]=in&filters[status][value][]=active&filters[status][value][]=pending&filters[name][clause]=contains&filters[name][value]=Ada&columns=id,name,status",
+      "expected": {
+        "search": "",
+        "sort": [
+          { "attribute": "status", "direction": "asc" },
+          { "attribute": "login_count", "direction": "desc" }
+        ],
+        "filters": [
+          { "attribute": "status", "clause": "in", "value": ["active", "pending"] },
+          { "attribute": "name", "clause": "contains", "value": "Ada" }
+        ],
+        "columns": ["id", "name", "status"],
+        "page": 1,
+        "perPage": null,
+        "cursor": null,
+        "viewId": null
+      }
+    },
+    {
+      "name": "named table namespacing preserves sibling params",
+      "tableName": "daemons",
+      "query": "sort=name&daemons[search]=worker&daemons[sort]=-uptime&daemons[filters][active][clause]=equals&daemons[filters][active][value]=true&daemons[page]=3&daemons[perPage]=50",
+      "expected": {
+        "search": "worker",
+        "sort": [{ "attribute": "uptime", "direction": "desc" }],
+        "filters": [
+          { "attribute": "active", "clause": "equals", "value": "true" }
+        ],
+        "columns": [],
+        "page": 3,
+        "perPage": 50,
+        "cursor": null,
+        "viewId": null
+      }
+    }
+  ]
+}

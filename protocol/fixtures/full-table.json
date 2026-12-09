@@ -1,0 +1,302 @@
+{
+  "version": 1,
+  "name": "default",
+  "primaryKey": "id",
+  "propName": "users",
+  "reloadProps": [],
+  "columns": [
+    {
+      "attribute": "id",
+      "header": "ID",
+      "type": "numeric",
+      "sortable": true,
+      "searchable": false,
+      "toggleable": false,
+      "visible": true,
+      "hidden": false,
+      "alignment": "right",
+      "wrap": false,
+      "truncate": false,
+      "tooltip": null,
+      "headerClass": null,
+      "cellClass": null,
+      "stickable": true,
+      "sticky": true,
+      "resizable": true,
+      "minWidth": 64,
+      "maxWidth": 140,
+      "reorderable": false,
+      "asDropdown": null,
+      "editable": null,
+      "aggregate": { "type": "count", "scope": "filtered" },
+      "badgeVariants": null,
+      "meta": {}
+    },
+    {
+      "attribute": "name",
+      "header": "Full Name",
+      "type": "text",
+      "sortable": true,
+      "searchable": true,
+      "toggleable": true,
+      "visible": true,
+      "hidden": false,
+      "alignment": "left",
+      "wrap": false,
+      "truncate": true,
+      "tooltip": "User display name",
+      "headerClass": null,
+      "cellClass": null,
+      "stickable": true,
+      "sticky": false,
+      "resizable": true,
+      "minWidth": 140,
+      "maxWidth": null,
+      "reorderable": true,
+      "asDropdown": null,
+      "editable": {
+        "editor": "text",
+        "options": null,
+        "multiple": false,
+        "required": true,
+        "placeholder": null,
+        "step": null,
+        "min": null,
+        "max": null
+      },
+      "aggregate": null,
+      "badgeVariants": null,
+      "meta": {}
+    },
+    {
+      "attribute": "status",
+      "header": "Status",
+      "type": "badge",
+      "sortable": true,
+      "searchable": true,
+      "toggleable": true,
+      "visible": true,
+      "hidden": false,
+      "alignment": "left",
+      "wrap": false,
+      "truncate": false,
+      "tooltip": null,
+      "headerClass": null,
+      "cellClass": null,
+      "stickable": false,
+      "sticky": false,
+      "resizable": true,
+      "minWidth": null,
+      "maxWidth": null,
+      "reorderable": true,
+      "asDropdown": null,
+      "editable": {
+        "editor": "dropdown",
+        "options": [
+          { "value": "active", "label": "Active" },
+          { "value": "inactive", "label": "Inactive" }
+        ],
+        "multiple": false,
+        "required": true,
+        "placeholder": null,
+        "step": null,
+        "min": null,
+        "max": null
+      },
+      "aggregate": null,
+      "badgeVariants": {
+        "active": { "variant": "success", "label": "Active", "icon": "check-circle" },
+        "inactive": { "variant": "secondary", "label": "Inactive", "icon": "minus-circle" }
+      },
+      "meta": {}
+    },
+    {
+      "attribute": "actions",
+      "header": "",
+      "type": "action",
+      "sortable": false,
+      "searchable": false,
+      "toggleable": false,
+      "visible": true,
+      "hidden": false,
+      "alignment": "right",
+      "wrap": false,
+      "truncate": false,
+      "tooltip": null,
+      "headerClass": null,
+      "cellClass": null,
+      "stickable": false,
+      "sticky": false,
+      "resizable": false,
+      "minWidth": null,
+      "maxWidth": null,
+      "reorderable": false,
+      "asDropdown": "auto",
+      "editable": null,
+      "aggregate": null,
+      "badgeVariants": null,
+      "meta": {}
+    }
+  ],
+  "filters": [
+    {
+      "attribute": "status",
+      "label": "Status",
+      "type": "set",
+      "clauses": ["in", "not_in"],
+      "defaultClause": "in",
+      "nullable": false,
+      "options": [
+        { "value": "active", "label": "Active" },
+        { "value": "inactive", "label": "Inactive" }
+      ],
+      "lazyOptions": false,
+      "multiple": true,
+      "includeTime": false,
+      "presets": [],
+      "timezone": null,
+      "searchKey": "status",
+      "meta": {}
+    }
+  ],
+  "actions": [
+    {
+      "key": "deactivate",
+      "label": "Deactivate",
+      "type": "action",
+      "asRowAction": true,
+      "asBulkAction": true,
+      "variant": "danger",
+      "asButton": false,
+      "icon": "ban",
+      "tooltip": "Deactivate user account",
+      "confirm": {
+        "title": "Deactivate user",
+        "message": "Are you sure you want to deactivate the selected user(s)?",
+        "confirmButton": "Deactivate",
+        "cancelButton": "Cancel"
+      },
+      "fields": [
+        {
+          "name": "reason",
+          "label": "Reason",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Optional reason...",
+          "options": null,
+          "defaultValue": null
+        }
+      ],
+      "method": "post",
+      "prefetch": false,
+      "download": false,
+      "modal": false,
+      "refresh": true,
+      "dataAttributes": {},
+      "meta": {}
+    }
+  ],
+  "exports": [
+    {
+      "key": "csv",
+      "label": "CSV Export",
+      "format": "csv",
+      "filename": "users.csv",
+      "queued": false,
+      "selectedOnly": false,
+      "icon": "download",
+      "dataAttributes": {},
+      "meta": {}
+    }
+  ],
+  "views": {
+    "enabled": true,
+    "items": [],
+    "activeId": null,
+    "allowCreate": true,
+    "allowDelete": true,
+    "allowDefault": true
+  },
+  "emptyState": {
+    "title": "No users found",
+    "message": "Try adjusting your search or filters.",
+    "icon": "inbox",
+    "actions": [],
+    "dataAttributes": {},
+    "meta": {}
+  },
+  "results": {
+    "data": [
+      { "id": 1, "name": "Ada Lovelace", "status": "active" },
+      { "id": 2, "name": "Grace Hopper", "status": "inactive" }
+    ],
+    "currentPage": 1,
+    "lastPage": 1,
+    "perPage": 15,
+    "total": 2,
+    "from": 1,
+    "to": 2,
+    "hasMore": false,
+    "nextCursor": null,
+    "prevCursor": null,
+    "path": "/users",
+    "links": []
+  },
+  "aggregates": {
+    "id": { "value": 2, "formatted": "2" }
+  },
+  "state": {
+    "search": "",
+    "sort": [{ "attribute": "name", "direction": "asc" }],
+    "filters": [],
+    "columns": ["id", "name", "status", "actions"],
+    "page": 1,
+    "perPage": 15,
+    "cursor": null,
+    "viewId": null
+  },
+  "defaults": {
+    "sort": [{ "attribute": "name", "direction": "asc" }],
+    "columns": ["id", "name", "status", "actions"],
+    "perPage": 15,
+    "filters": []
+  },
+  "search": ["name", "status"],
+  "searchAutofocus": false,
+  "searchSyntax": {
+    "enabled": true,
+    "help": true,
+    "keys": [
+      { "key": "status", "label": "Status", "type": "set", "examples": ["status:active", "-status:inactive"] }
+    ],
+    "tokens": [],
+    "diagnostics": []
+  },
+  "multiSort": true,
+  "pagination": true,
+  "paginationType": "full",
+  "infiniteScroll": false,
+  "perPageOptions": [15, 30, 50, 100],
+  "scrollPositionAfterPageChange": "topOfTable",
+  "stickyHeader": true,
+  "reorderableColumns": true,
+  "resizableColumns": true,
+  "expandable": true,
+  "selectable": true,
+  "bulkSelectionType": "all",
+  "rememberStateKey": null,
+  "endpoints": {
+    "action": "/_inertia_table/action?token=signed",
+    "edit": "/_inertia_table/edit?token=signed",
+    "expand": "/_inertia_table/expand?token=signed",
+    "filterOptions": "/_inertia_table/filter-options?token=signed",
+    "export": "/_inertia_table/export?token=signed",
+    "views": "/_inertia_table/views?token=signed"
+  },
+  "rowMeta": {
+    "1": { "selectable": true, "expandable": true },
+    "2": { "selectable": true, "expandable": false }
+  },
+  "partClasses": {},
+  "meta": {}
+}

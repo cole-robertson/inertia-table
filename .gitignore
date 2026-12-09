@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+target/
+ruby/pkg/
+ruby/Gemfile.lock
+rust/Cargo.lock
+*.gem
+.DS_Store

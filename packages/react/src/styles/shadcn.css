@@ -1,0 +1,27 @@
+/* Inertia Table — shadcn/ui Token Bridge
+ * Import after `inertia-table-react/theme.css` to map table colors directly onto shadcn tokens.
+ */
+:root,
+.dark {
+  --color-it-surface: var(--card, var(--background));
+  --color-it-surface-raised: var(--popover, var(--card, var(--background)));
+  --color-it-muted: var(--muted);
+  --color-it-muted-strong: var(--secondary, var(--muted));
+  --color-it-input: var(--background);
+  --color-it-foreground: var(--foreground);
+  --color-it-strong-foreground: var(--foreground);
+  --color-it-secondary-foreground: var(--secondary-foreground, var(--foreground));
+  --color-it-muted-foreground: var(--muted-foreground);
+  --color-it-border: var(--border);
+  --color-it-border-subtle: var(--border);
+  --color-it-ring: var(--ring);
+  --color-it-accent: var(--primary);
+  --color-it-accent-hover: var(--primary);
+  --color-it-accent-foreground: var(--primary-foreground);
+  --color-it-accent-subtle: color-mix(in oklab, var(--primary) 10%, transparent);
+  --color-it-row-hover: color-mix(in oklab, var(--muted) 55%, transparent);
+  --color-it-row-selected: color-mix(in oklab, var(--primary) 8%, transparent);
+  --color-it-danger: var(--destructive);
+  --color-it-danger-subtle: color-mix(in oklab, var(--destructive) 12%, transparent);
+  --radius-it: var(--radius, 0.5rem);
+}

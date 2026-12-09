@@ -1,0 +1,6 @@
+{
+  "name": "inertia-table",
+  "build": {
+    "dockerfile": "Dockerfile"
+  }
+}

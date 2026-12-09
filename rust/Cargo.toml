@@ -1,0 +1,30 @@
+[package]
+name = "laravel-table"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+license = "MIT"
+authors = ["Cole Robertson <cole@colerobertson.dev>"]
+description = "Open-source full-featured Inertia data table backend for Laravel in Rust (pairs with inertia-table-react)"
+repository = "https://github.com/cole-robertson/inertia-table"
+keywords = ["laravel", "inertia", "table", "datatable", "web"]
+categories = ["web-programming", "database"]
+
+[features]
+default = ["laravel"]
+laravel = ["dep:laravel-rust"]
+
+[dependencies]
+base64 = "0.22"
+hmac = "0.12"
+laravel-rust = { version = "0.3", optional = true, features = ["inertia"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+subtle = "2"
+thiserror = "2"
+url = "2"
+
+[dev-dependencies]
+laravel-rust = { version = "0.3", features = ["inertia", "database-sqlite"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
