@@ -23,7 +23,7 @@ Gem::Specification.new do |spec|
   spec.metadata["source_code_uri"] = spec.homepage
   spec.metadata["bug_tracker_uri"] = "#{spec.homepage}/issues"
 
-  spec.files = Dir.glob("{lib}/**/*") + %w[README.md]
+  spec.files = Dir.glob("{lib}/**/*") + %w[README.md LICENSE]
   spec.require_paths = ["lib"]
 
   spec.add_dependency "activerecord", ">= 7.1", "< 9.0"

@@ -703,7 +703,7 @@ impl TableBuilder {
     /// Executes the table directly against a `laravel::db::Connection` using safe
     /// parameterized SQL for search, Power Search, filters, multi-sort, pagination,
     /// and SQL footer aggregates!
-    #[cfg(feature = "laravel")]
+    #[cfg(any(feature = "sqlite", feature = "postgres"))]
     pub async fn execute_sql<R, FRow, FMeta>(
         &self,
         conn: &laravel::db::Connection,

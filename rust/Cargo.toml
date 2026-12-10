@@ -2,17 +2,21 @@
 name = "laravel-table"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.99"
+rust-version = "1.85"
 license = "MIT"
+readme = "README.md"
 authors = ["Cole Robertson <cole@colerobertson.dev>"]
 description = "Open-source full-featured Inertia data table backend for Laravel in Rust (pairs with inertia-table-react)"
 repository = "https://github.com/cole-robertson/inertia-table"
+homepage = "https://github.com/cole-robertson/inertia-table"
 keywords = ["laravel", "inertia", "table", "datatable", "web"]
 categories = ["web-programming", "database"]
 
 [features]
-default = ["laravel"]
+default = ["laravel", "sqlite"]
 laravel = ["dep:laravel-rust"]
+sqlite = ["laravel", "laravel-rust?/database-sqlite"]
+postgres = ["laravel", "laravel-rust?/database-postgres"]
 
 [dependencies]
 base64 = "0.22"
