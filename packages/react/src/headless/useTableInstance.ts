@@ -90,6 +90,7 @@ export interface TableControls<T = Record<string, unknown>> {
   parsedSearch: ReturnType<typeof parseSearchSyntax>
   sort: SortEntry[]
   toggleSort: (attribute: string, additive?: boolean) => void
+  setSort: (attribute: string, direction: "asc" | "desc" | null, additive?: boolean) => void
   getSortDirection: (attribute: string) => "asc" | "desc" | null
   getSortIndex: (attribute: string) => number | null
   filters: TableResource<T>["filters"]
@@ -621,6 +622,26 @@ export function useTableInstance<T = Record<string, unknown>>(
         }
       }
 
+      setAnnouncement(`Sorted by ${attribute}`)
+      navigateWithState({ ...resource.state, sort: next, page: 1, cursor: null })
+    },
+    [resource.state, resource.multiSort, navigateWithState],
+  )
+
+  const setSort = useCallback(
+    (attribute: string, direction: "asc" | "desc" | null, additive = false) => {
+      const current = resource.state.sort
+      let next: SortEntry[]
+      if (direction === null) {
+        next = current.filter((s) => s.attribute !== attribute)
+      } else if (resource.multiSort && additive) {
+        const exists = current.some((s) => s.attribute === attribute)
+        next = exists
+          ? current.map((s) => (s.attribute === attribute ? { attribute, direction } : s))
+          : [...current, { attribute, direction }]
+      } else {
+        next = [{ attribute, direction }]
+      }
       setAnnouncement(`Sorted by ${attribute}`)
       navigateWithState({ ...resource.state, sort: next, page: 1, cursor: null })
     },
@@ -1687,6 +1708,7 @@ export function useTableInstance<T = Record<string, unknown>>(
       parsedSearch,
       sort: resource.state.sort,
       toggleSort,
+      setSort,
       getSortDirection,
       getSortIndex,
       filters: resource.filters,
@@ -1739,6 +1761,7 @@ export function useTableInstance<T = Record<string, unknown>>(
       resource.filters,
       resource.columns,
       toggleSort,
+      setSort,
       getSortDirection,
       getSortIndex,
       setFilter,
