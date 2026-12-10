@@ -78,6 +78,7 @@ module InertiaTable
     def row_url(_record, _url) = nil
     def row_selectable?(_record) = true
     def data_attributes_for_record(_record, _serialized) = {}
+    def prepare_records(_records, _visible_columns) = nil
     def transform_record(record, visible_columns) = default_transform_record(record, visible_columns)
 
     # Fluent instance configuration
@@ -237,6 +238,8 @@ module InertiaTable
       row_meta = {}
       pk = primary_key.to_s
       has_bulk_actions = all_actions.any?(&:bulk_action_flag) || all_exports.any?(&:selected_only_flag)
+
+      prepare_records(page_rows, visible_col_objs)
 
       page_rows.each do |record|
         row_hash = transform_record(record, visible_col_objs)

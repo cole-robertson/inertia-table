@@ -230,5 +230,18 @@ RSpec.describe InertiaTable do
         signer.verify("#{token}tampered", expected_user_id: 1)
       }.to raise_error(InertiaTable::InvalidTokenError, /Invalid signature/)
     end
+
+    it "matches literal underscore and percent characters in SQLite LIKE search and text filters" do
+      User.create!(name: "role_changed", email: "under@example.com", status: "active", company: @acme)
+      User.create!(name: "roleXchanged", email: "wild@example.com", status: "active", company: @acme)
+
+      prop = DemoUsersTable.make.to_inertia_prop(params: { "search" => "role_changed" })
+      expect(prop["results"]["data"].map { |r| r["name"] }).to eq(["role_changed"])
+
+      filtered = DemoUsersTable.make.to_inertia_prop(
+        params: { "filters" => { "name" => { "clause" => "contains", "value" => "role_changed" } } }
+      )
+      expect(filtered["results"]["data"].map { |r| r["name"] }).to eq(["role_changed"])
+    end
   end
 end

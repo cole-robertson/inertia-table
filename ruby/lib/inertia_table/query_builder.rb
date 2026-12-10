@@ -180,7 +180,7 @@ module InertiaTable
       return rel if query_text.empty? || @search_attributes.empty?
 
       conn = @model_class.connection
-      escaped = ActiveRecord::Base.sanitize_sql_like(query_text.downcase)
+      escaped = ActiveRecord::Base.sanitize_sql_like(query_text.downcase, "!")
       pattern = "%#{escaped}%"
       or_clauses = []
       binds = []
@@ -198,7 +198,7 @@ module InertiaTable
             binds.concat(matched_keys)
           end
         else
-          or_clauses << "LOWER(CAST(#{qualified} AS TEXT)) LIKE ?"
+          or_clauses << "LOWER(CAST(#{qualified} AS TEXT)) LIKE ? ESCAPE '!'"
           binds << pattern
         end
       end
@@ -272,17 +272,17 @@ module InertiaTable
         coerced = coerce_filter_value(filter, value)
         rel.where("#{qualified} != ? OR #{qualified} IS NULL", coerced)
       when Clause::CONTAINS
-        escaped = ActiveRecord::Base.sanitize_sql_like(value.to_s.downcase)
-        rel.where("LOWER(CAST(#{qualified} AS TEXT)) LIKE ?", "%#{escaped}%")
+        escaped = ActiveRecord::Base.sanitize_sql_like(value.to_s.downcase, "!")
+        rel.where("LOWER(CAST(#{qualified} AS TEXT)) LIKE ? ESCAPE '!'", "%#{escaped}%")
       when Clause::NOT_CONTAINS
-        escaped = ActiveRecord::Base.sanitize_sql_like(value.to_s.downcase)
-        rel.where("LOWER(CAST(#{qualified} AS TEXT)) NOT LIKE ? OR #{qualified} IS NULL", "%#{escaped}%")
+        escaped = ActiveRecord::Base.sanitize_sql_like(value.to_s.downcase, "!")
+        rel.where("LOWER(CAST(#{qualified} AS TEXT)) NOT LIKE ? ESCAPE '!' OR #{qualified} IS NULL", "%#{escaped}%")
       when Clause::STARTS_WITH
-        escaped = ActiveRecord::Base.sanitize_sql_like(value.to_s.downcase)
-        rel.where("LOWER(CAST(#{qualified} AS TEXT)) LIKE ?", "#{escaped}%")
+        escaped = ActiveRecord::Base.sanitize_sql_like(value.to_s.downcase, "!")
+        rel.where("LOWER(CAST(#{qualified} AS TEXT)) LIKE ? ESCAPE '!'", "#{escaped}%")
       when Clause::ENDS_WITH
-        escaped = ActiveRecord::Base.sanitize_sql_like(value.to_s.downcase)
-        rel.where("LOWER(CAST(#{qualified} AS TEXT)) LIKE ?", "%#{escaped}")
+        escaped = ActiveRecord::Base.sanitize_sql_like(value.to_s.downcase, "!")
+        rel.where("LOWER(CAST(#{qualified} AS TEXT)) LIKE ? ESCAPE '!'", "%#{escaped}")
       when Clause::GREATER_THAN, Clause::AFTER
         rel.where("#{qualified} > ?", coerce_filter_value(filter, value))
       when Clause::GREATER_THAN_OR_EQUAL, Clause::ON_OR_AFTER
