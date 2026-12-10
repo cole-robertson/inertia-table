@@ -207,6 +207,8 @@ export interface SelectionControls {
 
 export interface StickyControls extends StickyLayout {
   stickyColumns: string[]
+  selectColumnWidth: number
+  expandColumnWidth: number
   toggleStickyColumn: (attribute: string) => void
   registerColumnWidth: (attribute: string, width: number) => void
 }
@@ -344,6 +346,10 @@ export function useTableInstance<T = Record<string, unknown>>(
   )
 
   const [measuredWidths, setMeasuredWidths] = useState<Record<string, number>>({})
+  const [leadingWidths, setLeadingWidths] = useState<{ select: number; expand: number }>({
+    select: 40,
+    expand: 36,
+  })
 
   const [stickyColumns, setStickyColumns] = useState<string[]>(() => {
     if (remembered?.stickyColumns) return remembered.stickyColumns
@@ -415,13 +421,13 @@ export function useTableInstance<T = Record<string, unknown>>(
     [orderedColumns, visibleSet],
   )
 
-  // Sticky layout calculation
+  // Sticky layout calculation using measured DOM widths (zero overlap)
   const leadingStickyOffset = useMemo(() => {
     let offset = 0
-    if (resource.selectable) offset += 40
-    if (resource.expandable) offset += 36
+    if (resource.selectable) offset += leadingWidths.select
+    if (resource.expandable) offset += leadingWidths.expand
     return offset
-  }, [resource.selectable, resource.expandable])
+  }, [resource.selectable, resource.expandable, leadingWidths])
 
   const stickyLayout = useMemo(
     () =>
@@ -435,8 +441,21 @@ export function useTableInstance<T = Record<string, unknown>>(
   )
 
   const registerColumnWidth = useCallback((attribute: string, width: number) => {
+    const rounded = Math.round(width)
+    if (attribute === "__select__") {
+      setLeadingWidths((prev) =>
+        prev.select === rounded ? prev : { ...prev, select: rounded },
+      )
+      return
+    }
+    if (attribute === "__expand__") {
+      setLeadingWidths((prev) =>
+        prev.expand === rounded ? prev : { ...prev, expand: rounded },
+      )
+      return
+    }
     setMeasuredWidths((prev) =>
-      prev[attribute] === width ? prev : { ...prev, [attribute]: width },
+      prev[attribute] === rounded ? prev : { ...prev, [attribute]: rounded },
     )
   }, [])
 
@@ -1757,10 +1776,19 @@ export function useTableInstance<T = Record<string, unknown>>(
     () => ({
       ...stickyLayout,
       stickyColumns,
+      selectColumnWidth: leadingWidths.select,
+      expandColumnWidth: leadingWidths.expand,
       toggleStickyColumn,
       registerColumnWidth,
     }),
-    [stickyLayout, stickyColumns, toggleStickyColumn, registerColumnWidth],
+    [
+      stickyLayout,
+      stickyColumns,
+      leadingWidths.select,
+      leadingWidths.expand,
+      toggleStickyColumn,
+      registerColumnWidth,
+    ],
   )
 
   return {

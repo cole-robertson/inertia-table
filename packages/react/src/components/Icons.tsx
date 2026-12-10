@@ -173,6 +173,28 @@ export const StarIcon = (p: IconProps) => (
   </Svg>
 )
 
+export const ClockIcon = (p: IconProps) => (
+  <Svg size={13} {...p}>
+    <circle cx="12" cy="12" r="10" />
+    <polyline points="12 6 12 12 16 14" />
+  </Svg>
+)
+
+export const BanIcon = (p: IconProps) => (
+  <Svg size={13} {...p}>
+    <circle cx="12" cy="12" r="10" />
+    <path d="m4.9 4.9 14.2 14.2" />
+  </Svg>
+)
+
+export const PauseCircleIcon = (p: IconProps) => (
+  <Svg size={13} {...p}>
+    <circle cx="12" cy="12" r="10" />
+    <line x1="10" x2="10" y1="15" y2="9" />
+    <line x1="14" x2="14" y1="15" y2="9" />
+  </Svg>
+)
+
 const BUILTIN_ICONS: Record<string, (p: IconProps) => ReactNode> = {
   search: SearchIcon,
   x: XIcon,
@@ -183,6 +205,10 @@ const BUILTIN_ICONS: Record<string, (p: IconProps) => ReactNode> = {
   pin: PinIcon,
   check: CheckIcon,
   "check-circle": CheckIcon,
+  clock: ClockIcon,
+  ban: BanIcon,
+  "pause-circle": PauseCircleIcon,
+  "minus-circle": PauseCircleIcon,
   pencil: PencilIcon,
   edit: PencilIcon,
   inbox: InboxIcon,

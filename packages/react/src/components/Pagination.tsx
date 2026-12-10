@@ -3,7 +3,7 @@ import { useTableContext } from "../headless/context"
 import { ChevronLeftIcon, ChevronRightIcon } from "./Icons"
 
 export function Pagination() {
-  const { resource, table } = useTableContext()
+  const { resource, table, selection } = useTableContext()
   const sentinelRef = useRef<HTMLDivElement | null>(null)
 
   const infiniteConfig = resource.infiniteScroll
@@ -78,21 +78,30 @@ export function Pagination() {
   const type = resource.paginationType ?? "full"
 
   return (
-    <div
-      className="it-pagination"
-      style={{
-        display: "flex",
-        flexWrap: "wrap",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: "0.75rem",
-        padding: "0.625rem 0.875rem",
-        borderTop: "1px solid var(--color-it-border)",
-        fontSize: "0.8125rem",
-      }}
-    >
-      <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", color: "var(--color-it-muted-foreground)" }}>
-        {type === "full" &&
+    <div className="it-pagination">
+      <div
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          gap: "0.75rem",
+          color: "var(--color-it-muted-foreground)",
+        }}
+      >
+        {resource.selectable && (
+          <span>
+            {selection.selectedCount === 0
+              ? table.t("no_rows_selected")
+              : results.total
+                ? table.t("selected_rows_of_total", {
+                    count: selection.selectedCount,
+                    total: results.total,
+                  })
+                : table.t("selected_rows", { count: selection.selectedCount })}
+          </span>
+        )}
+        {!resource.selectable &&
+          type === "full" &&
           results.from != null &&
           results.to != null &&
           results.total != null && (
@@ -113,7 +122,7 @@ export function Pagination() {
               aria-label={table.t("rows_per_page")}
               value={table.perPage}
               onChange={(e) => table.setPerPage(Number(e.target.value))}
-              style={{ padding: "0.1875rem 0.375rem" }}
+              style={{ padding: "0.1875rem 0.375rem", fontSize: "0.8125rem" }}
             >
               {resource.perPageOptions.map((opt) => (
                 <option key={opt} value={opt}>
@@ -125,7 +134,7 @@ export function Pagination() {
         )}
       </div>
 
-      <div style={{ display: "flex", alignItems: "center", gap: "0.375rem" }}>
+      <div className="it-pagination-controls" style={{ display: "flex", alignItems: "center", gap: "0.375rem" }}>
         {type === "cursor" ? (
           <>
             <button

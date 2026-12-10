@@ -2,6 +2,21 @@ import { Table, type TableResource } from "inertia-table-react"
 import { DemoLayout } from "@/layouts/DemoLayout"
 import { formatUsd, type DemoUser } from "@/types"
 
+const AVATAR_COLORS = [
+  "bg-blue-600",
+  "bg-emerald-600",
+  "bg-violet-600",
+  "bg-amber-600",
+  "bg-rose-600",
+  "bg-cyan-600",
+  "bg-indigo-600",
+]
+
+function initials(name: string): string {
+  const parts = name.replace(/[^a-zA-Z ]/g, "").trim().split(/\s+/)
+  return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? parts[0]?.[1] ?? "")).toUpperCase() || "?"
+}
+
 export default function WideAndSticky({ users }: { users: TableResource<DemoUser> }) {
   return (
     <DemoLayout
@@ -23,12 +38,21 @@ export default function WideAndSticky({ users }: { users: TableResource<DemoUser
         react: `<Table resource={users} />`,
       }}
     >
-      <div className="rounded-lg border border-blue-200 bg-blue-50/70 px-3.5 py-2.5 text-xs text-blue-900 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-200">
-        Try scrolling horizontally, dragging any column header to reorder, dragging the right border of a column header to resize, or pinning extra columns in the <strong>Columns</strong> dropdown.
-      </div>
       <Table
         resource={users}
         cell={{
+          name: ({ item }) => (
+            <div className="flex items-center gap-2.5">
+              <span
+                className={`inline-flex size-6 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold text-white ${AVATAR_COLORS[item.id % AVATAR_COLORS.length]}`}
+              >
+                {initials(item.name)}
+              </span>
+              <span className="font-medium text-neutral-900 dark:text-neutral-100">
+                {item.name}
+              </span>
+            </div>
+          ),
           spend_cents: ({ item }) => (
             <span className="font-mono text-xs">{formatUsd(item.spend_cents)}</span>
           ),

@@ -166,6 +166,16 @@ pub async fn action(request: Request) -> laravel::Result<Response> {
                 .await?;
             }
         }
+        ("users", "toggle_admin") => {
+            for id in &target_ids {
+                db::query!(
+                    conn,
+                    "UPDATE users SET is_admin = CASE WHEN is_admin = 1 THEN 0 ELSE 1 END WHERE id = {id}"
+                )
+                .statement()
+                .await?;
+            }
+        }
         ("orders", "mark_shipped") => {
             for id in &target_ids {
                 db::query!(conn, "UPDATE orders SET status = 'shipped' WHERE id = {id}")

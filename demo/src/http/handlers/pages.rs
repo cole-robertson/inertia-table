@@ -71,15 +71,83 @@ fn role_options() -> Vec<SelectOption> {
 }
 
 fn status_badge_col() -> ColumnBuilder {
-    ColumnBuilder::badge("status", "Status")
+    let mut col = ColumnBuilder::badge("status", "Status")
         .sortable()
         .searchable()
-        .sort_using_priority(&["active", "pending", "inactive", "blocked", "deleted"])
-        .badge_variant("active", Variant::Success, Some("Active"))
-        .badge_variant("pending", Variant::Warning, Some("Pending"))
-        .badge_variant("inactive", Variant::Secondary, Some("Inactive"))
-        .badge_variant("blocked", Variant::Danger, Some("Blocked"))
-        .badge_variant("deleted", Variant::Danger, Some("Deleted"))
+        .sort_using_priority(&["active", "pending", "inactive", "blocked", "deleted"]);
+    let mut map = BTreeMap::new();
+    map.insert("active".into(), BadgeStyle { variant: Variant::Success, label: Some("Active".into()), icon: Some("check-circle".into()) });
+    map.insert("pending".into(), BadgeStyle { variant: Variant::Info, label: Some("Pending".into()), icon: Some("clock".into()) });
+    map.insert("inactive".into(), BadgeStyle { variant: Variant::Secondary, label: Some("Inactive".into()), icon: Some("pause-circle".into()) });
+    map.insert("blocked".into(), BadgeStyle { variant: Variant::Danger, label: Some("Blocked".into()), icon: Some("ban".into()) });
+    map.insert("deleted".into(), BadgeStyle { variant: Variant::Warning, label: Some("Deleted".into()), icon: Some("trash".into()) });
+    col.col.badge_variants = Some(map);
+    col
+}
+
+fn wide_sticky_actions() -> Vec<TableAction> {
+    vec![
+        TableAction {
+            key: "toggle_admin".into(),
+            label: "Make admin".into(),
+            action_type: "action".into(),
+            as_row_action: true,
+            as_bulk_action: false,
+            variant: Variant::Secondary,
+            as_button: true,
+            icon: None,
+            tooltip: Some("Toggle administrator privileges".into()),
+            confirm: None,
+            fields: vec![],
+            method: "post".into(),
+            prefetch: false,
+            download: false,
+            modal: json!(false),
+            refresh: true,
+            data_attributes: BTreeMap::new(),
+            meta: BTreeMap::new(),
+        },
+        TableAction {
+            key: "activate".into(),
+            label: "Activate".into(),
+            action_type: "action".into(),
+            as_row_action: false,
+            as_bulk_action: true,
+            variant: Variant::Success,
+            as_button: false,
+            icon: Some("check".into()),
+            tooltip: Some("Mark selected users active".into()),
+            confirm: None,
+            fields: vec![],
+            method: "post".into(),
+            prefetch: false,
+            download: false,
+            modal: json!(false),
+            refresh: true,
+            data_attributes: BTreeMap::new(),
+            meta: BTreeMap::new(),
+        },
+        TableAction {
+            key: "verify".into(),
+            label: "Mark Verified".into(),
+            action_type: "action".into(),
+            as_row_action: false,
+            as_bulk_action: true,
+            variant: Variant::Secondary,
+            as_button: false,
+            icon: Some("check".into()),
+            tooltip: None,
+            confirm: None,
+            fields: vec![],
+            method: "post".into(),
+            prefetch: false,
+            download: false,
+            modal: json!(false),
+            refresh: true,
+            data_attributes: BTreeMap::new(),
+            meta: BTreeMap::new(),
+        },
+    ]
 }
 
 fn demo_user_actions() -> Vec<TableAction> {
@@ -313,6 +381,14 @@ fn user_row_meta(row: &Value) -> TableRowMeta {
         );
     }
 
+    action_overrides.insert(
+        "toggle_admin".into(),
+        RowActionOverride {
+            label: Some(if is_admin { "Revoke admin" } else { "Make admin" }.into()),
+            ..RowActionOverride::default()
+        },
+    );
+
     let mut data_attributes = BTreeMap::new();
     data_attributes.insert("user-status".into(), status.to_owned());
     if is_admin || visits >= 2000 {
@@ -350,23 +426,20 @@ pub async fn overview(request: Request) -> laravel::Result<Page> {
     let builder = TableBuilder::new("id")
         .prop_name("users")
         .default_sort("name")
-        .sticky_header(true)
+        .sticky_header(false)
         .reorderable_columns(true)
         .resizable_columns(true)
         .search_syntax(true)
-        .expandable(true)
+        .expandable(false)
         .endpoints(signed_endpoints("users"))
         .columns(vec![
             ColumnBuilder::numeric("id", "ID")
                 .sortable()
                 .not_toggleable()
-                .sticky()
-                .min_width(68)
-                .aggregate("count", "filtered"),
+                .alignment(Alignment::Left),
             ColumnBuilder::text("name", "Name")
                 .sortable()
-                .searchable()
-                .min_width(180),
+                .searchable(),
             ColumnBuilder::text("email", "Email")
                 .sortable()
                 .searchable()
@@ -374,10 +447,12 @@ pub async fn overview(request: Request) -> laravel::Result<Page> {
             status_badge_col(),
             ColumnBuilder::text("company", "Company")
                 .sortable()
-                .searchable(),
-            ColumnBuilder::numeric("visit_count", "Visits")
+                .searchable()
+                .truncate()
+                .max_width(145),
+            ColumnBuilder::numeric("visit_count", "Login Count")
                 .sortable()
-                .aggregate("sum", "filtered"),
+                .alignment(Alignment::Left),
             ColumnBuilder::boolean("is_admin", "Admin").sortable(),
             ColumnBuilder::date("verified_on", "Verified").sortable(),
             ColumnBuilder::action(),
@@ -389,7 +464,6 @@ pub async fn overview(request: Request) -> laravel::Result<Page> {
     let users = builder
         .execute_sql::<UserRow, _, _>(&conn, "users", USER_SELECT, query_str, Some("/"), user_json, user_row_meta)
         .await?;
-    let users = attach_views(users, "users").await?;
 
     Ok(inertia::render("Overview", props! { users }))
 }
@@ -421,7 +495,7 @@ pub async fn wide_and_sticky(request: Request) -> laravel::Result<Page> {
             ColumnBuilder::action().sticky(),
         ])
         .filters(standard_user_filters())
-        .actions(demo_user_actions());
+        .actions(wide_sticky_actions());
 
     let users = builder
         .execute_sql::<UserRow, _, _>(&conn, "users", USER_SELECT, query_str, Some("/wide-and-sticky"), user_json, user_row_meta)

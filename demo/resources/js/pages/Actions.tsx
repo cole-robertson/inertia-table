@@ -23,7 +23,7 @@ export default function Actions({ users }: { users: TableResource<DemoUser> }) {
       <div className="rounded-lg border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-xs text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
         Yellow-tinted rows carry <code className="font-mono">data-user-tier="vip"</code>. Deleted rows are unselectable and disable Deactivate. Select the header checkbox to reveal <strong>Select all 96 rows</strong> across pages, then uncheck one row to test exclusions!
       </div>
-      <Table resource={users} />
+      <Table resource={users} className="actions-showcase" />
     </DemoLayout>
   )
 }

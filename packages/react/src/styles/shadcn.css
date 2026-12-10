@@ -5,6 +5,7 @@
 .dark {
   --color-it-surface: var(--card, var(--background));
   --color-it-surface-raised: var(--popover, var(--card, var(--background)));
+  --color-it-header-bg: var(--card, var(--background));
   --color-it-muted: var(--muted);
   --color-it-muted-strong: var(--secondary, var(--muted));
   --color-it-input: var(--background);

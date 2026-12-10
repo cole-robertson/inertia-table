@@ -9,6 +9,7 @@ import {
   Layers,
   LayoutGrid,
   Menu,
+  Monitor,
   Moon,
   Package,
   Palette,
@@ -85,10 +86,11 @@ export interface DemoLayoutProps {
   children: ReactNode
 }
 
+type ThemePref = "light" | "dark" | "system"
+
 export function DemoLayout({
   title,
   description,
-  badges = [],
   code,
   children,
 }: DemoLayoutProps) {
@@ -97,12 +99,16 @@ export function DemoLayout({
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [showCode, setShowCode] = useState(false)
   const [codeTab, setCodeTab] = useState<"rust" | "rails" | "react">("rust")
-  const [theme, setTheme] = useState<"light" | "dark">(() =>
-    typeof document !== "undefined" &&
-    document.documentElement.classList.contains("dark")
-      ? "dark"
-      : "light",
-  )
+  const [theme, setTheme] = useState<ThemePref>(() => {
+    if (typeof window === "undefined") return "system"
+    try {
+      const saved = localStorage.getItem("it-demo-theme")
+      if (saved === "light" || saved === "dark" || saved === "system") return saved
+    } catch {
+      // ignore
+    }
+    return "system"
+  })
   const [inspectedUser, setInspectedUser] = useState<DemoUser | null>(null)
   const [resetting, setResetting] = useState(false)
 
@@ -116,10 +122,14 @@ export function DemoLayout({
     return () => registerModalVisitor(null)
   }, [])
 
-  const applyTheme = (next: "light" | "dark") => {
+  const applyTheme = (next: ThemePref) => {
     setTheme(next)
-    document.documentElement.classList.toggle("dark", next === "dark")
-    document.documentElement.style.colorScheme = next
+    const prefersDark =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-color-scheme: dark)").matches
+    const isDark = next === "dark" || (next === "system" && prefersDark)
+    document.documentElement.classList.toggle("dark", isDark)
+    document.documentElement.style.colorScheme = isDark ? "dark" : "light"
     try {
       localStorage.setItem("it-demo-theme", next)
     } catch {
@@ -140,9 +150,27 @@ export function DemoLayout({
 
   return (
     <>
-      <Head title={`${title} · Inertia Table Open Source Demo`} />
-      <div className="flex min-h-screen bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
-        {/* Mobile backdrop */}
+      <Head title={`${title} · Inertia Table Demo`} />
+      <div className="min-h-screen bg-white text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
+        {/* Mobile slim sticky navbar (48px) — matches reference demo */}
+        <div className="sticky top-0 z-30 flex h-12 items-center justify-between border-b border-zinc-200 bg-white/95 px-4 backdrop-blur-sm lg:hidden dark:border-zinc-800 dark:bg-zinc-950/95">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              className="-ml-1.5 rounded-md p-1.5 text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Open navigation"
+            >
+              <Menu className="size-5" />
+            </button>
+            <Link href="/" className="text-sm font-semibold tracking-tight">
+              Inertia Table
+            </Link>
+          </div>
+          <span className="text-[11px] text-zinc-400">Open Source</span>
+        </div>
+
+        {/* Mobile drawer backdrop */}
         {sidebarOpen && (
           <div
             className="fixed inset-0 z-40 bg-black/40 lg:hidden"
@@ -150,29 +178,24 @@ export function DemoLayout({
           />
         )}
 
-        {/* Sidebar */}
+        {/* Fixed desktop sidebar / slide-in mobile drawer */}
         <aside
-          className={`fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 flex-col border-r border-zinc-200 bg-white transition-transform lg:static lg:translate-x-0 dark:border-zinc-800 dark:bg-zinc-900 ${
+          className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-zinc-200 bg-zinc-50/95 transition-transform lg:translate-x-0 dark:border-zinc-800 dark:bg-zinc-900 ${
             sidebarOpen ? "translate-x-0" : "-translate-x-full"
           }`}
         >
-          <div className="flex items-center justify-between border-b border-zinc-200 px-4 py-3.5 dark:border-zinc-800">
-            <Link href="/" className="flex items-center gap-2.5">
-              <div className="flex size-8 items-center justify-center rounded-lg bg-blue-600 text-white shadow-xs">
-                <Table2 className="size-4" />
+          <div className="flex items-center justify-between px-4 py-4">
+            <Link href="/" className="block">
+              <div className="text-base font-bold tracking-tight">
+                inertia<span className="text-blue-600">Table</span>
               </div>
-              <div>
-                <div className="text-sm font-semibold leading-tight">
-                  Inertia Table
-                </div>
-                <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                  MIT · React + Rails + Rust
-                </div>
+              <div className="text-xs text-zinc-500 dark:text-zinc-400">
+                MIT · React + Rails + Rust
               </div>
             </Link>
             <button
               type="button"
-              className="rounded-md p-1 text-zinc-500 hover:bg-zinc-100 lg:hidden dark:hover:bg-zinc-800"
+              className="rounded-md p-1 text-zinc-500 hover:bg-zinc-200/70 lg:hidden dark:hover:bg-zinc-800"
               onClick={() => setSidebarOpen(false)}
               aria-label="Close navigation"
             >
@@ -180,10 +203,10 @@ export function DemoLayout({
             </button>
           </div>
 
-          <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+          <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-2">
             {NAV_GROUPS.map((group) => (
               <div key={group.title}>
-                <div className="mb-1.5 px-2.5 text-[10px] font-semibold tracking-wider text-zinc-400 dark:text-zinc-500">
+                <div className="mb-1.5 px-2.5 text-[11px] font-semibold tracking-wider text-zinc-400 dark:text-zinc-500">
                   {group.title}
                 </div>
                 <div className="space-y-0.5">
@@ -194,10 +217,10 @@ export function DemoLayout({
                         key={item.href}
                         href={item.href}
                         onClick={() => setSidebarOpen(false)}
-                        className={`flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors ${
+                        className={`flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition-colors ${
                           active
-                            ? "bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300"
-                            : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800/70 dark:hover:text-zinc-100"
+                            ? "bg-white text-blue-600 shadow-xs ring-1 ring-zinc-200/80 dark:bg-zinc-800 dark:text-blue-400 dark:ring-zinc-700"
+                            : "text-zinc-600 hover:bg-zinc-200/50 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800/70 dark:hover:text-zinc-100"
                         }`}
                       >
                         {item.icon}
@@ -210,89 +233,66 @@ export function DemoLayout({
             ))}
           </nav>
 
-          <div className="space-y-2 border-t border-zinc-200 p-3 dark:border-zinc-800">
-            <div className="grid grid-cols-2 gap-1 rounded-lg bg-zinc-100 p-1 dark:bg-zinc-800">
-              <button
-                type="button"
-                onClick={() => applyTheme("light")}
-                className={`flex items-center justify-center gap-1.5 rounded-md py-1 text-xs font-medium transition ${
-                  theme === "light"
-                    ? "bg-white text-zinc-900 shadow-xs dark:bg-zinc-700 dark:text-white"
-                    : "text-zinc-500"
-                }`}
-              >
-                <Sun className="size-3.5" />
-                Light
-              </button>
-              <button
-                type="button"
-                onClick={() => applyTheme("dark")}
-                className={`flex items-center justify-center gap-1.5 rounded-md py-1 text-xs font-medium transition ${
-                  theme === "dark"
-                    ? "bg-white text-zinc-900 shadow-xs dark:bg-zinc-700 dark:text-white"
-                    : "text-zinc-500"
-                }`}
-              >
-                <Moon className="size-3.5" />
-                Dark
-              </button>
+          <div className="space-y-2.5 border-t border-zinc-200 p-3 dark:border-zinc-800">
+            <div className="grid grid-cols-3 gap-0.5 rounded-lg bg-zinc-200/70 p-0.5 dark:bg-zinc-800">
+              {(
+                [
+                  { id: "light", label: "Light", icon: <Sun className="size-3" /> },
+                  { id: "dark", label: "Dark", icon: <Moon className="size-3" /> },
+                  { id: "system", label: "System", icon: <Monitor className="size-3" /> },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => applyTheme(opt.id)}
+                  className={`flex items-center justify-center gap-1 rounded-md py-1 text-[11px] font-medium transition ${
+                    theme === opt.id
+                      ? "bg-white text-zinc-900 shadow-xs dark:bg-zinc-700 dark:text-white"
+                      : "text-zinc-500 hover:text-zinc-700 dark:text-zinc-400"
+                  }`}
+                >
+                  {opt.icon}
+                  {opt.label}
+                </button>
+              ))}
             </div>
 
             <button
               type="button"
               disabled={resetting}
               onClick={resetDemo}
-              className="flex w-full items-center justify-center gap-1.5 rounded-md border border-zinc-200 px-2.5 py-1.5 text-xs font-medium text-zinc-600 hover:bg-zinc-50 disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+              className="flex w-full items-center justify-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-600 hover:bg-zinc-50 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
             >
-              <RotateCcw className="size-3.5" />
-              {resetting ? "Resetting DB..." : "Reset demo database"}
+              <RotateCcw className="size-3" />
+              {resetting ? "Resetting DB..." : "Reset demo data"}
             </button>
           </div>
         </aside>
 
-        {/* Main Content */}
-        <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-zinc-200 bg-white/90 px-4 py-3 backdrop-blur-sm lg:px-8 dark:border-zinc-800 dark:bg-zinc-950/90">
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                className="rounded-md border border-zinc-200 p-1.5 lg:hidden dark:border-zinc-800"
-                onClick={() => setSidebarOpen(true)}
-                aria-label="Open navigation"
-              >
-                <Menu className="size-4" />
-              </button>
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="text-lg font-semibold tracking-tight">{title}</h1>
-                  {badges.map((b) => (
-                    <span
-                      key={b}
-                      className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700 dark:bg-blue-950 dark:text-blue-300"
-                    >
-                      {b}
-                    </span>
-                  ))}
-                </div>
-                <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-                  {description}
-                </p>
+        {/* Main Content — natural document scroll (no nested scroll traps) */}
+        <main className="lg:pl-64">
+          <div className="mx-auto max-w-[1280px] space-y-5 px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
+            {/* Scrollable page header (never consumes sticky vertical height on mobile!) */}
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
+                {code && (
+                  <button
+                    type="button"
+                    onClick={() => setShowCode((v) => !v)}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 shadow-2xs hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                  >
+                    <Code2 className="size-3.5" />
+                    {showCode ? "Hide code" : "Show code"}
+                  </button>
+                )}
               </div>
+              <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                {description}
+              </p>
             </div>
 
-            {code && (
-              <button
-                type="button"
-                onClick={() => setShowCode((v) => !v)}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
-              >
-                <Code2 className="size-3.5" />
-                {showCode ? "Hide code" : "Show code"}
-              </button>
-            )}
-          </header>
-
-          <main className="mx-auto w-full max-w-[1400px] flex-1 space-y-6 px-4 py-6 lg:px-8">
             {showCode && code && (
               <div className="overflow-hidden rounded-lg border border-zinc-200 bg-zinc-950 text-zinc-100 dark:border-zinc-800">
                 <div className="flex items-center justify-between border-b border-zinc-800 px-3 py-2">
@@ -319,7 +319,7 @@ export function DemoLayout({
                       ))}
                   </div>
                   <span className="text-[11px] text-zinc-500">
-                    Same JSON protocol across Rust &amp; Rails
+                    Shared Protocol v1
                   </span>
                 </div>
                 <pre className="overflow-x-auto p-4 font-mono text-xs leading-relaxed">
@@ -329,8 +329,12 @@ export function DemoLayout({
             )}
 
             {children}
-          </main>
-        </div>
+
+            <p className="pt-2 text-center text-xs text-zinc-400">
+              Open-source MIT demo backed by SQLite — feel free to edit, filter, save views, or run any action.
+            </p>
+          </div>
+        </main>
       </div>
 
       {/* Live Inertia Modal visitor preview */}

@@ -3,6 +3,13 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Offset sticky table headers below the 48px mobile navbar */
+@media (max-width: 1023px) {
+  :root {
+    --it-sticky-top: 48px;
+  }
+}
+
 /* Custom theme showcase presets */
 .theme-emerald {
   --color-it-accent: #059669;
@@ -34,10 +41,10 @@
   --radius-it: 0.875rem;
 }
 
-/* Row data-attribute highlight showcase */
-tr[data-user-tier="vip"] td {
+/* Row data-attribute highlight showcase (scoped to /actions table) */
+.actions-showcase tr[data-user-tier="vip"] td {
   background: rgba(234, 179, 8, 0.07);
 }
-tr[data-user-status="deleted"] td {
+.actions-showcase tr[data-user-status="deleted"] td {
   opacity: 0.65;
 }

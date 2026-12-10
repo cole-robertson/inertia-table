@@ -6,8 +6,7 @@ export default function Overview({ users }: { users: TableResource<DemoUser> }) 
   return (
     <DemoLayout
       title="Overview"
-      description="Complete table powered by SQLite + laravel-table + inertia-table-react: Power Search, multi-sort (Shift+click), lazy filters, avatars, badges, expandable details, saved views, bulk actions w/ Action Forms, formula-safe exports, and footer aggregates."
-      badges={["96 SQLite rows", "Shift+Click Multi-Sort", "Live Mutations"]}
+      description="A complete table with search, sorting, filters, badges with icons, bulk actions, exports, and pagination — powered by SQLite + laravel-table + inertia-table-react."
       code={{
         rust: `TableBuilder::new("id")
     .prop_name("users")
@@ -50,9 +49,9 @@ export default function Overview({ users }: { users: TableResource<DemoUser> }) 
         resource={users}
         cell={{
           name: ({ item }) => (
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
               <span
-                className="flex size-7 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold text-white"
+                className="flex size-6 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold text-white"
                 style={{ background: item.avatar_bg }}
               >
                 {item.name.slice(0, 2).toUpperCase()}

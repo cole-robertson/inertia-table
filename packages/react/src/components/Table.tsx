@@ -91,8 +91,13 @@ function TableInner<T = Record<string, unknown>>(
 
   const [editingFilter, setEditingFilter] = useState<string | null>(null)
   const [draggedCol, setDraggedCol] = useState<string | null>(null)
-  const [isNarrow, setIsNarrow] = useState(false)
+  const [containerWidth, setContainerWidth] = useState(1024)
+  const isNarrow = containerWidth < 640
+  const [scrollEdges, setScrollEdges] = useState({ left: false, right: false })
   const selectAllRef = useRef<HTMLInputElement | null>(null)
+  const scrollWrapRef = useRef<HTMLDivElement | null>(null)
+  const tableElRef = useRef<HTMLTableElement | null>(null)
+  const theadRef = useRef<HTMLTableSectionElement | null>(null)
 
   useImperativeHandle(
     ref,
@@ -112,17 +117,116 @@ function TableInner<T = Record<string, unknown>>(
     }
   }, [selection.isPageIndeterminate])
 
-  // Narrow-table (<640px) automatic action dropdown collapsing
+  // Track container width for narrow-table responsive behavior & sticky safeguards
   useEffect(() => {
     const el = inst.tableContainerRef.current
     if (!el || typeof ResizeObserver === "undefined") return
+    const updateWidth = () => {
+      const w = el.getBoundingClientRect().width
+      if (w > 0) setContainerWidth(w)
+    }
+    updateWidth()
     const observer = new ResizeObserver((entries) => {
       const width = entries[0]?.contentRect.width ?? 1024
-      setIsNarrow(width < 640)
+      if (width > 0) setContainerWidth(width)
     })
     observer.observe(el)
     return () => observer.disconnect()
   }, [inst.tableContainerRef])
+
+  // Track horizontal scroll edges for conditional sticky shadows
+  useEffect(() => {
+    const wrap = scrollWrapRef.current
+    if (!wrap) return
+    const updateEdges = () => {
+      const left = wrap.scrollLeft > 1
+      const right = wrap.scrollLeft + wrap.clientWidth < wrap.scrollWidth - 1
+      setScrollEdges((prev) =>
+        prev.left === left && prev.right === right ? prev : { left, right },
+      )
+    }
+    updateEdges()
+    wrap.addEventListener("scroll", updateEdges, { passive: true })
+    window.addEventListener("resize", updateEdges, { passive: true })
+    return () => {
+      wrap.removeEventListener("scroll", updateEdges)
+      window.removeEventListener("resize", updateEdges)
+    }
+  }, [table.visibleColumns.length, table.rows.length, containerWidth])
+
+  // Window / [scroll-region] sticky header via GPU translate3d so horizontal overflow-x:auto stays native
+  useEffect(() => {
+    if (!resource.stickyHeader) {
+      if (theadRef.current) {
+        theadRef.current.style.transform = ""
+        delete theadRef.current.dataset.stuck
+      }
+      return
+    }
+
+    const tableEl = tableElRef.current
+    const theadEl = theadRef.current
+    if (!tableEl || !theadEl || typeof window === "undefined") return
+
+    const scrollRegion = tableEl.closest<HTMLElement>("[scroll-region]")
+    let rafId = 0
+
+    const sync = () => {
+      rafId = 0
+      const tableRect = tableEl.getBoundingClientRect()
+      const theadHeight = theadEl.getBoundingClientRect().height || 40
+      const cssStickyTop = Number.parseFloat(
+        getComputedStyle(tableEl).getPropertyValue("--it-sticky-top") || "0",
+      )
+      const anchorTop = scrollRegion
+        ? scrollRegion.getBoundingClientRect().top + cssStickyTop
+        : cssStickyTop
+      const maxOffset = Math.max(0, tableRect.height - theadHeight)
+      const rawOffset = anchorTop - tableRect.top
+      const offset = Math.max(0, Math.min(maxOffset, rawOffset))
+
+      if (offset > 0.5) {
+        theadEl.style.transform = `translate3d(0, ${Math.round(offset)}px, 0)`
+        theadEl.dataset.stuck = "true"
+      } else {
+        theadEl.style.transform = ""
+        delete theadEl.dataset.stuck
+      }
+    }
+
+    const onScroll = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(sync)
+    }
+
+    sync()
+    const target: EventTarget = scrollRegion ?? window
+    target.addEventListener("scroll", onScroll, { passive: true })
+    window.addEventListener("resize", onScroll, { passive: true })
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId)
+      target.removeEventListener("scroll", onScroll)
+      window.removeEventListener("resize", onScroll)
+      theadEl.style.transform = ""
+      delete theadEl.dataset.stuck
+    }
+  }, [resource.stickyHeader, table.rows.length])
+
+  // Disable sticky column pinning on narrow mobile viewports when pinned columns would starve scroll space
+  const pinnedColsActive = (() => {
+    if (sticky.leftPinned.length === 0 && sticky.rightPinned.length === 0) {
+      return false
+    }
+    if (!isNarrow) return true
+    const lastLeft = sticky.leftPinned[sticky.leftPinned.length - 1]
+    const leftTotal = lastLeft
+      ? (sticky.leftOffsets[lastLeft] ?? 0) + (table.columnWidths[lastLeft] ?? 120)
+      : 0
+    const firstRight = sticky.rightPinned[0]
+    const rightTotal = firstRight
+      ? (sticky.rightOffsets[firstRight] ?? 0) + (table.columnWidths[firstRight] ?? 80)
+      : 0
+    return leftTotal + rightTotal < containerWidth * 0.45
+  })()
 
   const mergedParts = {
     ...(resource.partClasses ?? {}),
@@ -166,6 +270,7 @@ function TableInner<T = Record<string, unknown>>(
   }
 
   const getStickyStyle = (attr: string): { className: string; style: CSSProperties } => {
+    if (!pinnedColsActive) return { className: "", style: {} }
     const leftIdx = sticky.leftPinned.indexOf(attr)
     if (leftIdx !== -1) {
       const isEdge = leftIdx === sticky.leftPinned.length - 1
@@ -213,7 +318,7 @@ function TableInner<T = Record<string, unknown>>(
               {props.afterSearch?.(slotProps)}
             </div>
 
-            <div className="it-topbar-group">
+            <div className="it-topbar-group it-topbar-actions">
               {props.beforeActions?.(slotProps)}
               <ViewsMenu />
               <ActionsExportsDropdown />
@@ -269,18 +374,32 @@ function TableInner<T = Record<string, unknown>>(
               />
             )
           ) : (
-            <div className="it-scroll-wrap">
-              <table className="it-table">
+            <div
+              ref={scrollWrapRef}
+              className="it-scroll-wrap"
+              data-scroll-left={scrollEdges.left ? "true" : undefined}
+              data-scroll-right={scrollEdges.right ? "true" : undefined}
+            >
+              <table ref={tableElRef} className="it-table">
                 <thead
-                  className={`it-thead ${resource.stickyHeader ? "it-thead-sticky" : ""} ${mergedParts.thead ?? ""}`.trim()}
+                  ref={theadRef}
+                  className={`it-thead ${mergedParts.thead ?? ""}`.trim()}
                 >
                   <tr>
                     {resource.selectable && (
                       <th
+                        ref={(el) => {
+                          if (el) {
+                            sticky.registerColumnWidth(
+                              "__select__",
+                              el.getBoundingClientRect().width,
+                            )
+                          }
+                        }}
                         style={{
                           width: "2.5rem",
                           textAlign: "center",
-                          ...(sticky.leftPinned.length > 0
+                          ...(pinnedColsActive && sticky.leftPinned.length > 0
                             ? { position: "sticky", insetInlineStart: 0, zIndex: 35 }
                             : {}),
                         }}
@@ -288,6 +407,7 @@ function TableInner<T = Record<string, unknown>>(
                         <input
                           ref={selectAllRef}
                           type="checkbox"
+                          className="it-checkbox"
                           aria-label="Select all rows on page"
                           checked={selection.isPageSelected}
                           onChange={selection.togglePage}
@@ -297,12 +417,22 @@ function TableInner<T = Record<string, unknown>>(
 
                     {resource.expandable && (
                       <th
+                        ref={(el) => {
+                          if (el) {
+                            sticky.registerColumnWidth(
+                              "__expand__",
+                              el.getBoundingClientRect().width,
+                            )
+                          }
+                        }}
                         style={{
                           width: "2.25rem",
-                          ...(sticky.leftPinned.length > 0
+                          ...(pinnedColsActive && sticky.leftPinned.length > 0
                             ? {
                                 position: "sticky",
-                                insetInlineStart: resource.selectable ? "40px" : 0,
+                                insetInlineStart: resource.selectable
+                                  ? `${sticky.selectColumnWidth}px`
+                                  : 0,
                                 zIndex: 35,
                               }
                             : {}),
@@ -472,7 +602,7 @@ function TableInner<T = Record<string, unknown>>(
                               <td
                                 style={{
                                   textAlign: "center",
-                                  ...(sticky.leftPinned.length > 0
+                                  ...(pinnedColsActive && sticky.leftPinned.length > 0
                                     ? { position: "sticky", insetInlineStart: 0, zIndex: 15 }
                                     : {}),
                                 }}
@@ -480,6 +610,7 @@ function TableInner<T = Record<string, unknown>>(
                               >
                                 <input
                                   type="checkbox"
+                                  className="it-checkbox"
                                   aria-label={`Select row ${rowKey}`}
                                   disabled={!selectable}
                                   checked={selected}
@@ -492,10 +623,12 @@ function TableInner<T = Record<string, unknown>>(
                               <td
                                 style={{
                                   textAlign: "center",
-                                  ...(sticky.leftPinned.length > 0
+                                  ...(pinnedColsActive && sticky.leftPinned.length > 0
                                     ? {
                                         position: "sticky",
-                                        insetInlineStart: resource.selectable ? "40px" : 0,
+                                        insetInlineStart: resource.selectable
+                                          ? `${sticky.selectColumnWidth}px`
+                                          : 0,
                                         zIndex: 15,
                                       }
                                     : {}),

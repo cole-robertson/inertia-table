@@ -134,14 +134,14 @@ async fn populate(conn: &db::Connection) -> laravel::Result<()> {
         let idx = (i - 1) as usize;
         let first = first_names[idx % first_names.len()];
         let last = last_names[(idx / 4 + idx * 3) % last_names.len()];
-        let name = if i == 96 {
-            "=CMD('calc') Formula Guard Demo".to_owned()
-        } else {
-            format!("{first} {last}")
-        };
+        let name = format!("{first} {last}");
         let email = format!("{}.{}{}@example.com", first.to_ascii_lowercase(), last.to_ascii_lowercase(), i);
         let status = statuses[idx % statuses.len()];
-        let company = companies[idx % companies.len()];
+        let company = if i == 96 {
+            "=CMD('calc') Formula Guard"
+        } else {
+            companies[idx % companies.len()]
+        };
         let role = roles[idx % roles.len()];
         let dept = depts[(idx * 5) % depts.len()];
         let (country, city) = locations[idx % locations.len()];

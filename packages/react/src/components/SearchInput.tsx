@@ -32,11 +32,7 @@ export function SearchInput() {
     (syntax?.diagnostics?.length ? syntax.diagnostics : table.parsedSearch.diagnostics) ?? []
 
   return (
-    <div
-      ref={containerRef}
-      className="it-search-wrapper"
-      style={{ position: "relative", minWidth: "15rem", flex: "1 1 16rem", maxWidth: "24rem" }}
-    >
+    <div ref={containerRef} className="it-search-wrapper">
       <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
         <span
           style={{
