@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useRef, useState, type ReactNode, type RefObject } from "react"
 import { getFilterRenderer, type FilterRendererProps } from "../core/renderers"
 import type { ActiveFilter, Clause, TableFilter } from "../core/types"
 import { useTableContext } from "../headless/context"
 import { FilterIcon, XIcon } from "./Icons"
+import { Popover } from "./Popover"
 
 export interface FilterBarProps {
   customFilters?: Record<string, (props: FilterRendererProps) => ReactNode>
@@ -16,15 +17,6 @@ export function FilterButton({
   const { resource, table } = useTableContext()
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement | null>(null)
-
-  useEffect(() => {
-    if (!open) return
-    const handler = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false)
-    }
-    document.addEventListener("mousedown", handler)
-    return () => document.removeEventListener("mousedown", handler)
-  }, [open])
 
   if (resource.filters.length === 0) return null
 
@@ -45,41 +37,45 @@ export function FilterButton({
         )}
       </button>
 
-      {open && (
-        <div className="it-popover" style={{ minWidth: "13rem" }}>
-          <div style={{ display: "flex", flexDirection: "column", gap: "0.125rem" }}>
-            {resource.filters.map((f) => {
-              const isActive = table.activeFilters.some(
-                (af) => af.attribute === f.attribute,
-              )
-              return (
-                <button
-                  key={f.attribute}
-                  type="button"
-                  className="it-btn it-btn-ghost it-btn-sm"
-                  style={{
-                    justifyContent: "space-between",
-                    width: "100%",
-                    fontWeight: isActive ? 600 : 400,
-                  }}
-                  onClick={() => {
-                    setOpen(false)
-                    if (f.lazyOptions && !table.filterOptions[f.attribute]?.length) {
-                      void table.loadFilterOptions(f.attribute)
-                    }
-                    onSelectFilter(f.attribute)
-                  }}
-                >
-                  <span>{f.label}</span>
-                  {isActive && (
-                    <span className="it-badge it-badge-primary">•</span>
-                  )}
-                </button>
-              )
-            })}
-          </div>
+      <Popover
+        open={open}
+        onClose={() => setOpen(false)}
+        anchorRef={ref}
+        align="end"
+        minWidth="13rem"
+      >
+        <div style={{ display: "flex", flexDirection: "column", gap: "0.125rem" }}>
+          {resource.filters.map((f) => {
+            const isActive = table.activeFilters.some(
+              (af) => af.attribute === f.attribute,
+            )
+            return (
+              <button
+                key={f.attribute}
+                type="button"
+                className="it-btn it-btn-ghost it-btn-sm"
+                style={{
+                  justifyContent: "space-between",
+                  width: "100%",
+                  fontWeight: isActive ? 600 : 400,
+                }}
+                onClick={() => {
+                  setOpen(false)
+                  if (f.lazyOptions && !table.filterOptions[f.attribute]?.length) {
+                    void table.loadFilterOptions(f.attribute)
+                  }
+                  onSelectFilter(f.attribute)
+                }}
+              >
+                <span>{f.label}</span>
+                {isActive && (
+                  <span className="it-badge it-badge-primary">•</span>
+                )}
+              </button>
+            )
+          })}
         </div>
-      )}
+      </Popover>
     </div>
   )
 }
@@ -121,77 +117,24 @@ export function FilterBar({
         const def = resource.filters.find((f) => f.attribute === af.attribute)
         if (!def) return null
         return (
-          <div key={af.attribute} style={{ position: "relative" }}>
-            <span className="it-chip">
-              <button
-                type="button"
-                style={{
-                  background: "none",
-                  border: "none",
-                  color: "inherit",
-                  padding: 0,
-                  cursor: "pointer",
-                  display: "inline-flex",
-                  gap: "0.25rem",
-                  alignItems: "center",
-                  fontSize: "inherit",
-                }}
-                onClick={() => {
-                  if (def.lazyOptions && !table.filterOptions[def.attribute]?.length) {
-                    void table.loadFilterOptions(def.attribute)
-                  }
-                  onOpenEditor(def.attribute)
-                }}
-              >
-                <strong>{def.label}</strong>
-                <span style={{ color: "var(--color-it-muted-foreground)" }}>
-                  {table.t(`clause_${af.clause}`)}
-                </span>
-                {af.clause !== "is_set" && af.clause !== "is_not_set" && (
-                  <span>{formatFilterValue(def, af, table.filterOptions[def.attribute] ?? [])}</span>
-                )}
-              </button>
-              <button
-                type="button"
-                aria-label={`Remove ${def.label} filter`}
-                style={{
-                  background: "none",
-                  border: "none",
-                  color: "var(--color-it-muted-foreground)",
-                  cursor: "pointer",
-                  padding: 0,
-                  display: "flex",
-                }}
-                onClick={() => table.removeFilter(af.attribute)}
-              >
-                <XIcon size={12} />
-              </button>
-            </span>
-
-            {filterToEdit?.attribute === af.attribute && (
-              <FilterEditorPopover
-                filter={def}
-                activeFilter={af}
-                customFilters={customFilters}
-                onClose={onCloseEditor}
-              />
-            )}
-          </div>
+          <ActiveFilterChip
+            key={af.attribute}
+            def={def}
+            af={af}
+            isEditing={filterToEdit?.attribute === af.attribute}
+            customFilters={customFilters}
+            onOpenEditor={onOpenEditor}
+            onCloseEditor={onCloseEditor}
+          />
         )
       })}
 
       {filterToEdit && !activeMap.has(filterToEdit.attribute) && (
-        <div style={{ position: "relative" }}>
-          <span className="it-chip">
-            <strong>{filterToEdit.label}</strong>
-          </span>
-          <FilterEditorPopover
-            filter={filterToEdit}
-            activeFilter={undefined}
-            customFilters={customFilters}
-            onClose={onCloseEditor}
-          />
-        </div>
+        <PendingFilterChip
+          filter={filterToEdit}
+          customFilters={customFilters}
+          onCloseEditor={onCloseEditor}
+        />
       )}
 
       {table.activeFilters.length > 0 && (
@@ -225,19 +168,124 @@ function formatFilterValue(
   return optMap.get(String(af.value)) ?? String(af.value ?? "")
 }
 
+function ActiveFilterChip({
+  def,
+  af,
+  isEditing,
+  customFilters,
+  onOpenEditor,
+  onCloseEditor,
+}: {
+  def: TableFilter
+  af: ActiveFilter
+  isEditing: boolean
+  customFilters?: Record<string, (props: FilterRendererProps) => ReactNode>
+  onOpenEditor: (attribute: string) => void
+  onCloseEditor: () => void
+}) {
+  const { table } = useTableContext()
+  const chipRef = useRef<HTMLDivElement | null>(null)
+  return (
+    <div ref={chipRef} style={{ position: "relative" }}>
+      <span className="it-chip">
+        <button
+          type="button"
+          style={{
+            background: "none",
+            border: "none",
+            color: "inherit",
+            padding: 0,
+            cursor: "pointer",
+            display: "inline-flex",
+            gap: "0.25rem",
+            alignItems: "center",
+            fontSize: "inherit",
+          }}
+          onClick={() => {
+            if (def.lazyOptions && !table.filterOptions[def.attribute]?.length) {
+              void table.loadFilterOptions(def.attribute)
+            }
+            onOpenEditor(def.attribute)
+          }}
+        >
+          <strong>{def.label}</strong>
+          <span style={{ color: "var(--color-it-muted-foreground)" }}>
+            {table.t(`clause_${af.clause}`)}
+          </span>
+          {af.clause !== "is_set" && af.clause !== "is_not_set" && (
+            <span>{formatFilterValue(def, af, table.filterOptions[def.attribute] ?? [])}</span>
+          )}
+        </button>
+        <button
+          type="button"
+          aria-label={`Remove ${def.label} filter`}
+          style={{
+            background: "none",
+            border: "none",
+            color: "var(--color-it-muted-foreground)",
+            cursor: "pointer",
+            padding: 0,
+            display: "flex",
+          }}
+          onClick={() => table.removeFilter(af.attribute)}
+        >
+          <XIcon size={12} />
+        </button>
+      </span>
+
+      {isEditing && (
+        <FilterEditorPopover
+          anchorRef={chipRef}
+          filter={def}
+          activeFilter={af}
+          customFilters={customFilters}
+          onClose={onCloseEditor}
+        />
+      )}
+    </div>
+  )
+}
+
+function PendingFilterChip({
+  filter,
+  customFilters,
+  onCloseEditor,
+}: {
+  filter: TableFilter
+  customFilters?: Record<string, (props: FilterRendererProps) => ReactNode>
+  onCloseEditor: () => void
+}) {
+  const chipRef = useRef<HTMLDivElement | null>(null)
+  return (
+    <div ref={chipRef} style={{ position: "relative" }}>
+      <span className="it-chip">
+        <strong>{filter.label}</strong>
+      </span>
+      <FilterEditorPopover
+        anchorRef={chipRef}
+        filter={filter}
+        activeFilter={undefined}
+        customFilters={customFilters}
+        onClose={onCloseEditor}
+      />
+    </div>
+  )
+}
+
 function FilterEditorPopover({
+  anchorRef,
   filter,
   activeFilter,
   customFilters,
   onClose,
 }: {
+  anchorRef: RefObject<HTMLElement | null>
   filter: TableFilter
   activeFilter?: ActiveFilter
   customFilters?: Record<string, (props: FilterRendererProps) => ReactNode>
   onClose: () => void
 }) {
   const { table } = useTableContext()
-  const ref = useRef<HTMLDivElement | null>(null)
   const [clause, setClause] = useState<Clause>(
     activeFilter?.clause ?? filter.defaultClause ?? filter.clauses[0] ?? "equals",
   )
@@ -245,14 +293,6 @@ function FilterEditorPopover({
     activeFilter?.value ?? (filter.multiple || clause === "in" || clause === "not_in" ? [] : ""),
   )
   const [optionSearch, setOptionSearch] = useState("")
-
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) onClose()
-    }
-    document.addEventListener("mousedown", handler)
-    return () => document.removeEventListener("mousedown", handler)
-  }, [onClose])
 
   const options = table.filterOptions[filter.attribute] ?? filter.options ?? []
   const loadingOptions = Boolean(table.loadingFilterOptions[filter.attribute])
@@ -284,10 +324,13 @@ function FilterEditorPopover({
   const isBetween = clause === "between"
 
   return (
-    <div
-      ref={ref}
-      className="it-popover it-popover-start"
-      style={{ minWidth: "17rem", padding: "0.75rem" }}
+    <Popover
+      open
+      onClose={onClose}
+      anchorRef={anchorRef}
+      align="start"
+      minWidth="17rem"
+      style={{ padding: "0.75rem" }}
     >
       {localSlot ? (
         localSlot(rendererProps)
@@ -550,6 +593,6 @@ function FilterEditorPopover({
           )}
         </div>
       )}
-    </div>
+    </Popover>
   )
 }

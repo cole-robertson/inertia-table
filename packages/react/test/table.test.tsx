@@ -188,4 +188,21 @@ describe("<Table />", () => {
       "REGISTERED:active",
     )
   })
+
+  it("portals topbar dropdowns to document.body and closes on Escape", () => {
+    const { container } = render(
+      <Table resource={FIXTURE} navigate={vi.fn()} />,
+    )
+
+    const columnsBtn = screen.getByRole("button", { name: /Columns/i })
+    fireEvent.click(columnsBtn)
+
+    const popover = document.body.querySelector(".it-popover-fixed")
+    expect(popover).toBeTruthy()
+    expect(container.contains(popover)).toBe(false)
+    expect(screen.getByText("Show all")).toBeTruthy()
+
+    fireEvent.keyDown(document, { key: "Escape" })
+    expect(document.body.querySelector(".it-popover-fixed")).toBeNull()
+  })
 })

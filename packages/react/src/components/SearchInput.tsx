@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { useTableContext } from "../headless/context"
 import { HelpCircleIcon, SearchIcon, XIcon } from "./Icons"
+import { Popover } from "./Popover"
 
 export function SearchInput() {
   const { resource, table } = useTableContext()
@@ -13,17 +14,6 @@ export function SearchInput() {
       inputRef.current?.focus()
     }
   }, [resource.searchAutofocus])
-
-  useEffect(() => {
-    if (!showHelp) return
-    const handler = (e: MouseEvent) => {
-      if (!containerRef.current?.contains(e.target as Node)) {
-        setShowHelp(false)
-      }
-    }
-    document.addEventListener("mousedown", handler)
-    return () => document.removeEventListener("mousedown", handler)
-  }, [showHelp])
 
   if (resource.search.length === 0) return null
 
@@ -108,8 +98,14 @@ export function SearchInput() {
         </div>
       )}
 
-      {showHelp && syntax?.enabled && (
-        <div className="it-popover it-popover-start" style={{ minWidth: "18rem" }}>
+      {syntax?.enabled && (
+        <Popover
+          open={showHelp}
+          onClose={() => setShowHelp(false)}
+          anchorRef={containerRef}
+          align="start"
+          minWidth="18rem"
+        >
           <div style={{ fontWeight: 600, fontSize: "0.75rem", marginBottom: "0.375rem" }}>
             {table.t("search_syntax_help")}
           </div>
@@ -145,7 +141,7 @@ export function SearchInput() {
               </div>
             ))}
           </div>
-        </div>
+        </Popover>
       )}
     </div>
   )

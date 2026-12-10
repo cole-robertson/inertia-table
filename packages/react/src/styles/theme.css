@@ -1,5 +1,6 @@
 /* Inertia Table — Default Theme Tokens (light + dark + RTL) */
 :root {
+  color-scheme: light;
   --color-it-surface: #ffffff;
   --color-it-surface-raised: #ffffff;
   --color-it-header-bg: #ffffff;
@@ -38,6 +39,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --color-it-surface: #09090b;
   --color-it-surface-raised: #18181b;
   --color-it-header-bg: #09090b;
@@ -117,11 +119,8 @@
 
   .it-topbar-actions {
     display: flex;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
+    flex-wrap: wrap;
     gap: 0.375rem;
-    padding-bottom: 2px;
   }
 
   .it-topbar-actions > * {
@@ -327,13 +326,18 @@
   position: absolute;
   top: calc(100% + 0.375rem);
   inset-inline-end: 0;
-  z-index: 60;
+  z-index: 90;
   min-width: 14rem;
   background: var(--color-it-surface-raised);
   border: 1px solid var(--color-it-border);
   border-radius: var(--radius-it);
   box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.14), 0 4px 10px -4px rgba(0, 0, 0, 0.08);
   padding: 0.5rem;
+}
+
+.it-popover-fixed {
+  position: fixed;
+  z-index: 90;
 }
 
 .it-popover-start {

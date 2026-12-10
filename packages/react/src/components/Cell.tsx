@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useRef, useState, type ReactNode } from "react"
 import { getColumnRenderer, type ColumnRendererProps } from "../core/renderers"
 import type {
   CellImage,
@@ -8,6 +8,7 @@ import type {
 import { useTableContext } from "../headless/context"
 import { MoreHorizontalIcon, PencilIcon, renderIcon } from "./Icons"
 import { InlineEditor } from "./InlineEditor"
+import { Popover } from "./Popover"
 
 export interface CellProps<T = Record<string, unknown>> {
   item: T
@@ -97,15 +98,6 @@ function ActionCell<T>({
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement | null>(null)
 
-  useEffect(() => {
-    if (!open) return
-    const handler = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false)
-    }
-    document.addEventListener("mousedown", handler)
-    return () => document.removeEventListener("mousedown", handler)
-  }, [open])
-
   const visibleActions = actions.rowActions.filter((act) => {
     const ov = rowMeta?.actions?.[act.key]
     if (ov?.hidden) return false
@@ -135,42 +127,46 @@ function ActionCell<T>({
         >
           <MoreHorizontalIcon size={15} />
         </button>
-        {open && (
-          <div className="it-popover" style={{ minWidth: "11rem" }}>
-            <div style={{ display: "flex", flexDirection: "column", gap: "0.125rem" }}>
-              {visibleActions.map((act) => {
-                const ov = rowMeta?.actions?.[act.key]
-                const label = ov?.label ?? act.label
-                return (
-                  <button
-                    key={act.key}
-                    type="button"
-                    className="it-btn it-btn-ghost it-btn-sm"
-                    disabled={Boolean(ov?.disabled)}
-                    style={{
-                      justifyContent: "flex-start",
-                      width: "100%",
-                      color:
-                        act.variant === "danger"
-                          ? "var(--color-it-danger)"
-                          : undefined,
-                    }}
-                    onMouseEnter={() => {
-                      if (ov?.url) actions.prefetchUrl(ov.url)
-                    }}
-                    onClick={() => {
-                      setOpen(false)
-                      void actions.runAction(act, { row: item })
-                    }}
-                  >
-                    {act.icon && renderIcon(act.icon)}
-                    <span>{label}</span>
-                  </button>
-                )
-              })}
-            </div>
+        <Popover
+          open={open}
+          onClose={() => setOpen(false)}
+          anchorRef={ref}
+          align="end"
+          minWidth="11rem"
+        >
+          <div style={{ display: "flex", flexDirection: "column", gap: "0.125rem" }}>
+            {visibleActions.map((act) => {
+              const ov = rowMeta?.actions?.[act.key]
+              const label = ov?.label ?? act.label
+              return (
+                <button
+                  key={act.key}
+                  type="button"
+                  className="it-btn it-btn-ghost it-btn-sm"
+                  disabled={Boolean(ov?.disabled)}
+                  style={{
+                    justifyContent: "flex-start",
+                    width: "100%",
+                    color:
+                      act.variant === "danger"
+                        ? "var(--color-it-danger)"
+                        : undefined,
+                  }}
+                  onMouseEnter={() => {
+                    if (ov?.url) actions.prefetchUrl(ov.url)
+                  }}
+                  onClick={() => {
+                    setOpen(false)
+                    void actions.runAction(act, { row: item })
+                  }}
+                >
+                  {act.icon && renderIcon(act.icon)}
+                  <span>{label}</span>
+                </button>
+              )
+            })}
           </div>
-        )}
+        </Popover>
       </div>
     )
   }

@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react"
+import { useRef, useState } from "react"
 import { useTableContext } from "../headless/context"
 import { BookmarkIcon, StarIcon, TrashIcon } from "./Icons"
+import { Popover } from "./Popover"
 
 export function ViewsMenu() {
   const { resource, table, views } = useTableContext()
@@ -8,15 +9,6 @@ export function ViewsMenu() {
   const [newName, setNewName] = useState("")
   const [makeDefault, setMakeDefault] = useState(false)
   const ref = useRef<HTMLDivElement | null>(null)
-
-  useEffect(() => {
-    if (!open) return
-    const handler = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false)
-    }
-    document.addEventListener("mousedown", handler)
-    return () => document.removeEventListener("mousedown", handler)
-  }, [open])
 
   if (!views.enabled) return null
 
@@ -43,8 +35,14 @@ export function ViewsMenu() {
         <span>{views.activeView?.name ?? table.t("views")}</span>
       </button>
 
-      {open && (
-        <div className="it-popover" style={{ minWidth: "17rem", padding: "0.625rem" }}>
+      <Popover
+        open={open}
+        onClose={() => setOpen(false)}
+        anchorRef={ref}
+        align="end"
+        minWidth="17rem"
+        style={{ padding: "0.625rem" }}
+      >
           <div style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}>
             {views.items.length === 0 ? (
               <div
@@ -169,8 +167,7 @@ export function ViewsMenu() {
               </button>
             </div>
           )}
-        </div>
-      )}
+      </Popover>
     </div>
   )
 }
