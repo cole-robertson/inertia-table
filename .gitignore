@@ -2,6 +2,9 @@ node_modules/
 dist/
 coverage/
 target/
+demo/public/build/
+demo/storage/database/*.sqlite3*
+demo/.env
 ruby/pkg/
 ruby/Gemfile.lock
 rust/Cargo.lock

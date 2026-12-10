@@ -1,0 +1,43 @@
+@import "tailwindcss";
+@import "inertia-table-react/theme.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Custom theme showcase presets */
+.theme-emerald {
+  --color-it-accent: #059669;
+  --color-it-accent-hover: #047857;
+  --color-it-ring: #10b981;
+  --color-it-accent-subtle: rgba(16, 185, 129, 0.12);
+  --color-it-row-selected: rgba(16, 185, 129, 0.08);
+  --radius-it: 0.75rem;
+}
+
+.theme-amber {
+  --color-it-accent: #d97706;
+  --color-it-accent-hover: #b45309;
+  --color-it-ring: #f59e0b;
+  --color-it-accent-subtle: rgba(245, 158, 11, 0.14);
+  --color-it-row-selected: rgba(245, 158, 11, 0.09);
+  --radius-it: 0.25rem;
+}
+
+.theme-compact {
+  --spacing-it-cell-x: 0.5rem;
+  --spacing-it-cell-y: 0.3125rem;
+  --radius-it: 0.375rem;
+}
+
+.theme-comfortable {
+  --spacing-it-cell-x: 1.25rem;
+  --spacing-it-cell-y: 0.9375rem;
+  --radius-it: 0.875rem;
+}
+
+/* Row data-attribute highlight showcase */
+tr[data-user-tier="vip"] td {
+  background: rgba(234, 179, 8, 0.07);
+}
+tr[data-user-status="deleted"] td {
+  opacity: 0.65;
+}
