@@ -704,6 +704,7 @@ impl TableBuilder {
     /// parameterized SQL for search, Power Search, filters, multi-sort, pagination,
     /// and SQL footer aggregates!
     #[cfg(any(feature = "sqlite", feature = "postgres"))]
+    #[allow(clippy::too_many_arguments)]
     pub async fn execute_sql<R, FRow, FMeta>(
         &self,
         conn: &laravel::db::Connection,

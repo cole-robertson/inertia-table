@@ -229,7 +229,7 @@ async fn populate(conn: &db::Connection) -> laravel::Result<()> {
         let idx = (i - 1) as usize;
         let cmd = format!("{} --shard={}", cron_cmds[idx % cron_cmds.len()], (idx % 3) + 1);
         let freq = freqs[idx % freqs.len()];
-        let user_name = if idx % 2 == 0 { "deploy" } else { "root" };
+        let user_name = if idx.is_multiple_of(2) { "deploy" } else { "root" };
         let status = run_statuses[idx % run_statuses.len()];
         let dur = 85 + ((i * 211) % 3400);
         let last_run = format!("2026-12-09 {:02}:{:02}", (idx % 23), (idx * 7) % 59);
